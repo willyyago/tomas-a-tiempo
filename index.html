@@ -107,6 +107,16 @@ textarea{min-height:88px;resize:vertical}
 
   <!-- MEDICO -->
   <section id="v-doc" hidden>
+    <div id="docLock">
+      <h2>Active su cuenta de médico</h2>
+      <p>La sección para médicos requiere un código de activación personal. Pegue aquí el código que recibió al contratar el servicio.</p>
+      <textarea id="licIn" placeholder="Ejemplo: TATM-eyJu..."></textarea>
+      <div class="row"><button id="licBtn">Activar</button></div>
+      <p class="hint" id="licMsg"></p>
+      <p class="hint">¿No tiene código o se venció? Solicítelo al administrador de Tomas a tiempo. Las familias usan la app gratis y sin código.</p>
+    </div>
+    <div id="docApp" hidden>
+    <div class="note" id="licBar"></div>
     <h2>Medicinas de la receta</h2>
     <p class="hint">Escriba la dosis tal como consta en la receta. La app no calcula dosis: solo ordena horarios. No escriba nombres ni datos del paciente.</p>
     <div id="meds"></div>
@@ -119,6 +129,7 @@ textarea{min-height:88px;resize:vertical}
       <div class="code" id="codeOut"></div>
       <div class="row"><button id="copyBtn">Copiar mensaje</button><a class="btn ghost" id="waBtn" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>
       <p class="hint">El mensaje incluye un enlace que abre el plan directamente, y el código por si acaso. Solo contiene las medicinas y horarios; no identifica al paciente.</p>
+    </div>
     </div>
   </section>
 
@@ -148,7 +159,46 @@ const show = which => {
   $('#t-doc').setAttribute('aria-selected', which === 'doc');
   $('#v-fam').hidden = which !== 'fam'; $('#v-doc').hidden = which !== 'doc';
 };
-$('#t-fam').onclick = () => show('fam'); $('#t-doc').onclick = () => show('doc');
+$('#t-fam').onclick = () => show('fam'); $('#t-doc').onclick = () => { show('doc'); refreshLicense(); };
+
+/* ---------- Licencia del médico (código firmado con vencimiento) ----------
+   Formato: TATM-<datos en base64url>.<firma ECDSA P-256 en base64url>
+   Datos: { n: nombre del médico, r: registro/especialidad, e: 'AAAA-MM-DD' vence, i: id }
+   Solo el dueño de la app tiene la clave secreta que firma; aquí va únicamente la clave pública. */
+const LIC_PUB = { kty:'EC', crv:'P-256', x:'PgfjzGJ616YuHi4ihYaj9FMLm43KjARTzw2Rrmj2nMM', y:'BQjv934zMqE-cizAzGxSan5u6fjLQBnGgYT127sNw_s' };
+const b64uBytes = s => { s = s.replace(/-/g,'+').replace(/_/g,'/'); while (s.length % 4) s += '='; const b = atob(s); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const expiryOf = lic => new Date(lic.e + 'T23:59:59');
+const checkLicense = async code => {
+  const m = String(code).replace(/\s+/g, '').match(/TATM-([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)/);
+  if (!m) return { ok:false, why:'El código no tiene el formato correcto. Cópielo completo, desde TATM-.' };
+  try {
+    const key = await crypto.subtle.importKey('jwk', LIC_PUB, { name:'ECDSA', namedCurve:'P-256' }, false, ['verify']);
+    const valid = await crypto.subtle.verify({ name:'ECDSA', hash:'SHA-256' }, key, b64uBytes(m[2]), new TextEncoder().encode(m[1]));
+    if (!valid) return { ok:false, why:'Este código no es válido.' };
+    const lic = JSON.parse(new TextDecoder().decode(b64uBytes(m[1])));
+    if (!lic.n || !/^\d{4}-\d{2}-\d{2}$/.test(lic.e)) return { ok:false, why:'Este código no es válido.' };
+    if (expiryOf(lic) < new Date()) return { ok:false, lic, why:'Este código venció el ' + expiryOf(lic).toLocaleDateString('es-EC') + '. Solicite la renovación.' };
+    return { ok:true, lic, code: 'TATM-' + m[1] + '.' + m[2] };
+  } catch(e) { return { ok:false, why:'No se pudo verificar el código en este navegador. Actualice el navegador e intente de nuevo.' }; }
+};
+let license = null;
+const refreshLicense = async () => {
+  const saved = store.get('tat-lic');
+  const r = saved ? await checkLicense(saved) : { ok:false };
+  license = r.ok ? r.lic : null;
+  $('#docLock').hidden = !!license; $('#docApp').hidden = !license;
+  if (!license) { if (saved && r.why) $('#licMsg').textContent = r.why; return; }
+  const exp = expiryOf(license); const days = Math.ceil((exp - new Date()) / 864e5);
+  $('#licBar').innerHTML = `<b>${esc(license.n)}</b>${license.r ? ' · ' + esc(license.r) : ''}<br>Activo hasta el ${esc(exp.toLocaleDateString('es-EC', { day:'numeric', month:'long', year:'numeric' }))}`
+    + (days <= 7 ? ` · <b>vence en ${days} día${days === 1 ? '' : 's'}, solicite su renovación</b>` : '')
+    + `<div class="row"><button class="ghost" id="licChange">Cambiar código</button></div>`;
+  $('#licChange').onclick = () => { store.del('tat-lic'); $('#licIn').value = ''; $('#licMsg').textContent = ''; refreshLicense(); };
+};
+$('#licBtn').onclick = async () => {
+  const r = await checkLicense($('#licIn').value);
+  $('#licMsg').textContent = r.ok ? '' : r.why;
+  if (r.ok) { store.set('tat-lic', r.code); await refreshLicense(); toast('Cuenta de médico activada'); }
+};
 
 /* ---------- Médico ---------- */
 let meds = [{ n:'', d:'', i:'', h:8, days:5 }];
@@ -183,12 +233,14 @@ $('#meds').addEventListener('change', e => { if (e.target.dataset.f === 'hsel') 
 $('#meds').addEventListener('click', e => { const k = e.target.dataset.del; if (k !== undefined) { meds.splice(+k, 1); renderMeds(); } });
 $('#addMed').onclick = () => { meds.push({ n:'', d:'', i:'', h:8, days:5 }); renderMeds(); };
 let message = '';
-$('#genBtn').onclick = () => {
+$('#genBtn').onclick = async () => {
+  await refreshLicense();
+  if (!license) { toast('Su código de activación venció o no es válido'); return; }
   if (meds.some(m => !(m.h >= 1 && m.h <= 168))) { toast('Las horas entre tomas deben estar entre 1 y 168'); return; }
   const ok = meds.filter(m => m.n.trim() && m.d.trim() && m.days > 0);
   if (!ok.length) { toast('Complete nombre, dosis y días de al menos una medicina'); return; }
-  const code = enc({ v:1, note: $('#docNote').value.trim(), m: ok.map(m => ({ n:m.n.trim(), d:m.d.trim(), i:m.i.trim(), h:+m.h, days:Math.min(60, +m.days) })) });
-  message = 'Plan de medicinas indicado por su médico. Toque este enlace para abrirlo en la app "Tomas a tiempo":\n' + APP_URL + '#' + code + '\n\nSi el enlace no abre el plan, abra ' + APP_URL + ' , toque "Familia: mi calendario" y pegue este código:\n' + code;
+  const code = enc({ v:1, dr: license.n, note: $('#docNote').value.trim(), m: ok.map(m => ({ n:m.n.trim(), d:m.d.trim(), i:m.i.trim(), h:+m.h, days:Math.min(60, +m.days) })) });
+  message = 'Plan de medicinas indicado por ' + license.n + '. Toque este enlace para abrirlo en la app "Tomas a tiempo":\n' + APP_URL + '#' + code + '\n\nSi el enlace no abre el plan, abra ' + APP_URL + ' , toque "Familia: mi calendario" y pegue este código:\n' + code;
   $('#codeOut').textContent = code;
   $('#waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(message);
   $('#out').hidden = false; $('#out').scrollIntoView({ behavior:'smooth', block:'start' });
@@ -238,7 +290,7 @@ const renderPlan = () => {
   $('#setStart').innerHTML = `<h2>¿A qué hora dio (o dará) la primera toma?</h2>` + plan.m.map((m, k) => `
     <div class="med"><strong>${esc(m.n)}</strong> <span class="hint">· ${esc(m.d)} cada ${m.h} h durante ${m.days} días${m.i ? ' · ' + esc(m.i) : ''}</span>
     <label for="s${k}">Primera toma</label><input type="datetime-local" id="s${k}" data-s="${k}" value="${esc(plan.start[k] || '')}"></div>`).join('')
-    + (plan.note ? `<p class="note">${esc(plan.note)}</p>` : '');
+    + (plan.dr ? `<p class="hint">Plan indicado por <b>${esc(plan.dr)}</b></p>` : '') + (plan.note ? `<p class="note">${esc(plan.note)}</p>` : '');
   renderAgenda();
 };
 const renderAgenda = () => {
@@ -258,14 +310,15 @@ const renderAgenda = () => {
 $('#setStart').addEventListener('change', e => { const k = e.target.dataset.s; if (k === undefined) return; plan.start[k] = e.target.value; store.set('tat-plan', plan); renderAgenda(); });
 $('#agenda').addEventListener('change', e => { const id = e.target.dataset.done; if (!id) return; if (e.target.checked) done[id] = 1; else delete done[id]; store.set('tat-done', done); renderAgenda(); });
 const loadCode = str => {
-  try { const p = dec(str); if (!p.m || !p.m.length) throw 0; plan = { v:p.v, note:p.note || '', m:p.m, start:{} }; done = {}; store.set('tat-plan', plan); store.set('tat-done', done); show('fam'); renderPlan(); toast('Plan cargado'); return true; }
+  try { const p = dec(str); if (!p.m || !p.m.length) throw 0; plan = { v:p.v, dr:p.dr || '', note:p.note || '', m:p.m, start:{} }; done = {}; store.set('tat-plan', plan); store.set('tat-done', done); show('fam'); renderPlan(); toast('Plan cargado'); return true; }
   catch(e) { toast('El código no es válido. Cópielo completo, desde TAT1-'); return false; }
 };
 $('#loadBtn').onclick = () => loadCode($('#codeIn').value);
 const fromHash = () => {
   const h = decodeURIComponent(location.hash.slice(1));
   if (!h.startsWith('TAT1-')) return;
-  const sameAsSaved = plan && enc({ v:plan.v, note:plan.note, m:plan.m }) === h;
+  let sameAsSaved = false;
+  try { sameAsSaved = plan && JSON.stringify({ dr:plan.dr || '', note:plan.note, m:plan.m }) === JSON.stringify((p => ({ dr:p.dr || '', note:p.note || '', m:p.m }))(dec(h))); } catch(e) {}
   if (!sameAsSaved && (!plan || confirm('¿Reemplazar el plan guardado por el nuevo plan recibido?'))) loadCode(h);
   history.replaceState(null, '', location.pathname);   // quitar el código de la barra de direcciones
 };
@@ -356,7 +409,7 @@ $('#icsBtn').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (plan) renderAgenda(); } });
 
-renderMeds(); renderPlan(); fromHash(); refreshNotifBox(); if (isIOS) showInstall(); tick();
+renderMeds(); renderPlan(); fromHash(); refreshNotifBox(); refreshLicense(); if (isIOS) showInstall(); tick();
 }
 </script>
 </body>

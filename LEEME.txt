@@ -23,7 +23,8 @@ INSTALARLA EN EL TELÉFONO
   En iPhone los avisos solo funcionan con la app instalada así (iOS 16.4 o posterior).
 
 USO
-- Médico: pestaña "Médico: crear plan" -> "Generar código" -> "Enviar por WhatsApp".
+- Médico: la primera vez pega su código de activación (TATM-...), que emite el dueño con su generador privado.
+  Luego: pestaña "Médico: crear plan" -> "Generar código" -> "Enviar por WhatsApp".
   El mensaje lleva un enlace que abre el plan directamente en el teléfono de la familia.
 - Familia: abre el enlace, indica la hora de la primera toma, toca "Permitir avisos"
   y "Añadir todas las tomas a mi calendario (.ics)" como respaldo.

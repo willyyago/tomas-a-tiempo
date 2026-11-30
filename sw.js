@@ -1,5 +1,5 @@
 // Tomas a tiempo — service worker: permite abrir la app sin internet y mostrar avisos.
-const CACHE = 'tomas-v1';
+const CACHE = 'tomas-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -12,6 +12,14 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // La página principal se busca primero en internet, para que las actualizaciones lleguen de inmediato;
+  // sin conexión se usa la copia guardada.
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request).then(res => {
+      const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return res;
+    }).catch(() => caches.match('./index.html')));
+    return;
+  }
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(res => {
       if (res.ok && new URL(e.request.url).origin === location.origin) {
