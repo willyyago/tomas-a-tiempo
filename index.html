@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomas a tiempo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d9503a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tomas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tierno, calmado, claro; para una madre o padre cansado a las 3 a. m.
+   IDEA: la tarjeta de horarios que la enfermera pega en la refrigeradora.
+   PICTURE: la propia agenda de tomas, con horas grandes colgadas a la izquierda.
+   COLOUR and TYPE: blanco, lavanda suave de apoyo, coral como acento; Nunito.
+   LAYOUT: una columna serena; dos pestañas (Médico / Familia). */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#15131c);--ink:light-dark(#1d2430,#f1eef8);--soft:light-dark(#efeafc,#26213a);
+ --line:light-dark(#ddd6f3,#3a3354);--muted:light-dark(#5b5f6e,#b9b3cc);--acc:light-dark(#d9503a,#ff8a72);
+ --ok:light-dark(#2f7d5b,#7fd3ad);--card:light-dark(#faf9ff,#1d1a28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+h2{font-size:22px;margin:28px 0 10px;font-weight:800}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--muted);font-size:17px}
+.tabs{display:flex;gap:8px;margin:22px 0 4px;flex-wrap:wrap}
+.tab{flex:1 1 200px;min-height:52px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;font:800 16px Nunito,sans-serif;cursor:pointer}
+.tab[aria-selected=true]{background:var(--soft);border-color:var(--acc)}
+button,.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:2px solid var(--acc);background:var(--acc);color:#fff;font:800 16px Nunito,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:block;font-weight:700;margin:12px 0 4px}
+.hint{font-size:14px;color:var(--muted);font-weight:400}
+input,select,textarea{width:100%;font:16px Nunito,sans-serif;padding:11px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:88px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.med{border:2px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;background:var(--card)}
+.medhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.medhead strong{font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere;background:var(--soft);padding:12px;border-radius:10px}
+.next{background:var(--soft);border-radius:20px;padding:22px;margin:18px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center}
+.next .t{font-size:clamp(40px,9vw,64px);font-weight:800;line-height:1;color:var(--acc);white-space:nowrap}
+.next .what{font-size:20px;font-weight:800}
+.day{margin-top:22px}
+.day h3{font-size:16px;margin:0 0 6px;color:var(--muted);font-weight:800}
+.dose{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.dose .h{font-size:24px;font-weight:800;white-space:nowrap}
+.dose.done .h,.dose.done .w{opacity:.45;text-decoration:line-through}
+.dose input{width:28px;height:28px;min-height:0;accent-color:var(--ok)}
+.w b{display:block}.w span{font-size:14px;color:var(--muted)}
+.alert{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:14px max(5vw,16px);font-weight:800;display:none}
+.alert.on{display:block}
+.links{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.note{border-left:4px solid var(--acc);padding:10px 14px;background:var(--card);border-radius:0 12px 12px 0;font-size:15px}
+.empty{padding:28px;text-align:center;border:2px dashed var(--line);border-radius:16px;color:var(--muted)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.next{grid-template-columns:minmax(0,1fr)}.dose{grid-template-columns:4.3em minmax(0,1fr) auto}.dose .h{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="alert" id="alert" role="alert"></div>
+<main class="band"><div class="wrap">
+  <h1>Tomas a tiempo</h1>
+  <p class="lead">El médico arma el plan de medicinas; la familia recibe un código y ve cada toma en su calendario. Sin nombres, sin cuentas, sin datos personales.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-fam" aria-selected="true">Familia: mi calendario</button>
+    <button class="tab" role="tab" id="t-doc" aria-selected="false">Médico: crear plan</button>
+  </div>
+
+  <!-- FAMILIA -->
+  <section id="v-fam">
+    <div id="noPlan">
+      <h2>Pegue el código que le dio su médico</h2>
+      <textarea id="codeIn" placeholder="Ejemplo: TAT1-eyJ2Ijox..."></textarea>
+      <div class="row"><button id="loadBtn">Abrir mi plan</button><button class="ghost" id="demoBtn">Ver un ejemplo</button></div>
+    </div>
+    <div id="plan" hidden>
+      <div id="setStart"></div>
+      <div id="nextBox"></div>
+      <div class="row"><button class="ghost" id="testBtn">Probar alarma</button><button class="ghost" id="clearBtn">Borrar plan de este equipo</button></div>
+      <div id="installBox" class="note" hidden></div>
+      <div id="notifBox" class="note" hidden><b>Active los avisos del teléfono.</b> Así la app puede avisarle aunque esté usando otra aplicación.<div class="row"><button id="notifBtn">Permitir avisos</button></div></div>
+      <h2>Avisos en el calendario de su teléfono</h2>
+      <p class="hint">Recomendado como respaldo: descargue el archivo y ábralo; su teléfono le ofrecerá añadir todas las tomas, cada una con alarma, a su calendario (iPhone, Android, Outlook). Revise que el calendario tenga los avisos activados y el volumen alto.</p>
+      <div class="row"><button id="icsBtn">Añadir todas las tomas a mi calendario (.ics)</button></div>
+      <p class="hint">O, si usa Google Calendar, añádalas una por una:</p>
+      <div id="calLinks"></div>
+      <h2>Agenda de tomas</h2>
+      <div id="agenda"></div>
+    </div>
+  </section>
+
+  <!-- MEDICO -->
+  <section id="v-doc" hidden>
+    <h2>Medicinas de la receta</h2>
+    <p class="hint">Escriba la dosis tal como consta en la receta. La app no calcula dosis: solo ordena horarios. No escriba nombres ni datos del paciente.</p>
+    <div id="meds"></div>
+    <div class="row"><button class="ghost" id="addMed">+ Añadir otra medicina</button></div>
+    <label for="docNote">Indicaciones generales <span class="hint">(opcional)</span></label>
+    <textarea id="docNote" placeholder="Ej.: Si la fiebre no baja en 48 horas, regresar a consulta."></textarea>
+    <div class="row"><button id="genBtn">Generar código para la familia</button></div>
+    <div id="out" hidden>
+      <h2>Código listo</h2>
+      <div class="code" id="codeOut"></div>
+      <div class="row"><button id="copyBtn">Copiar mensaje</button><a class="btn ghost" id="waBtn" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>
+      <p class="hint">El mensaje incluye un enlace que abre el plan directamente, y el código por si acaso. Solo contiene las medicinas y horarios; no identifica al paciente.</p>
+    </div>
+  </section>
+
+  <h2>Importante</h2>
+  <p class="note">Esta herramienta solo recuerda horarios a partir de lo que escribió el médico; no reemplaza la receta ni la consulta. Ante dudas sobre una dosis, llame a su médico o farmacéutico. En una emergencia, llame al 911 (ECU 911).</p>
+  <p class="hint">Privacidad: el plan se guarda solo en el navegador de este equipo y puede borrarse con un toque. La app no pide nombres, cédula ni teléfono. Si usa los botones de Google Calendar, ese evento queda en su cuenta de Google.</p>
+</div></main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const APP_URL = location.origin + location.pathname;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc = o => 'TAT1-' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec = s => { const m = String(s).match(/TAT1-([A-Za-z0-9+/=]+)/); if (!m) throw 0; return JSON.parse(decodeURIComponent(escape(atob(m[1])))); };
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }, del(k){ try { localStorage.removeItem(k); } catch(e){} } };
+const pad = n => String(n).padStart(2,'0');
+const hhmm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const dayName = d => d.toLocaleDateString('es-EC', { weekday:'long', day:'numeric', month:'long' });
+const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 2200); };
+const localInput = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+
+/* ---------- Pestañas ---------- */
+const show = which => {
+  $('#t-fam').setAttribute('aria-selected', which === 'fam');
+  $('#t-doc').setAttribute('aria-selected', which === 'doc');
+  $('#v-fam').hidden = which !== 'fam'; $('#v-doc').hidden = which !== 'doc';
+};
+$('#t-fam').onclick = () => show('fam'); $('#t-doc').onclick = () => show('doc');
+
+/* ---------- Médico ---------- */
+let meds = [{ n:'', d:'', i:'', h:8, days:5 }];
+const freqOpts = [4,6,8,12,24,48];
+const renderMeds = () => {
+  $('#meds').innerHTML = meds.map((m, k) => `
+  <div class="med" data-k="${k}">
+    <div class="medhead"><strong>Medicina ${k+1}</strong>${meds.length > 1 ? `<button class="ghost" data-del="${k}" aria-label="Quitar medicina ${k+1}">Quitar</button>` : ''}</div>
+    <label for="n${k}">Nombre de la medicina</label><input id="n${k}" data-f="n" value="${esc(m.n)}" placeholder="Ej.: Amoxicilina suspensión 250 mg/5 ml">
+    <div class="grid">
+      <div><label for="d${k}">Dosis por toma</label><input id="d${k}" data-f="d" value="${esc(m.d)}" placeholder="Ej.: 5 ml"></div>
+      <div><label for="h${k}">Cada cuántas horas</label><select id="h${k}" data-f="hsel">${freqOpts.map(f => `<option value="${f}"${!m.manual && +m.h===f?' selected':''}>Cada ${f} horas</option>`).join('')}<option value="manual"${m.manual?' selected':''}>Otro: escribir horas</option></select>
+        <div${m.manual ? '' : ' hidden'}><label for="hm${k}">Horas entre tomas <span class="hint">(ej.: 3, 10, 36)</span></label><input id="hm${k}" data-f="h" type="number" min="1" max="168" step="0.5" inputmode="decimal" value="${esc(m.h)}"></div></div>
+      <div><label for="days${k}">Durante cuántos días</label><input id="days${k}" data-f="days" type="number" min="1" max="60" value="${esc(m.days)}"></div>
+      <div><label for="i${k}">Cómo darla</label><input id="i${k}" data-f="i" value="${esc(m.i)}" placeholder="Ej.: después de las comidas"></div>
+    </div>
+  </div>`).join('');
+};
+$('#meds').addEventListener('input', e => {
+  const box = e.target.closest('.med'); const f = e.target.dataset.f; if (!box || !f) return;
+  const m = meds[+box.dataset.k];
+  if (f === 'hsel') {
+    m.manual = e.target.value === 'manual';
+    if (!m.manual) m.h = +e.target.value;
+    const k = box.dataset.k; const wrap = $('#hm' + k).parentElement;
+    wrap.hidden = !m.manual; if (m.manual) { $('#hm' + k).value = m.h; $('#hm' + k).focus(); }
+    return;
+  }
+  m[f] = (f === 'h' || f === 'days') ? +e.target.value : e.target.value;
+});
+$('#meds').addEventListener('change', e => { if (e.target.dataset.f === 'hsel') e.target.dispatchEvent(new Event('input', { bubbles:true })); });
+$('#meds').addEventListener('click', e => { const k = e.target.dataset.del; if (k !== undefined) { meds.splice(+k, 1); renderMeds(); } });
+$('#addMed').onclick = () => { meds.push({ n:'', d:'', i:'', h:8, days:5 }); renderMeds(); };
+let message = '';
+$('#genBtn').onclick = () => {
+  if (meds.some(m => !(m.h >= 1 && m.h <= 168))) { toast('Las horas entre tomas deben estar entre 1 y 168'); return; }
+  const ok = meds.filter(m => m.n.trim() && m.d.trim() && m.days > 0);
+  if (!ok.length) { toast('Complete nombre, dosis y días de al menos una medicina'); return; }
+  const code = enc({ v:1, note: $('#docNote').value.trim(), m: ok.map(m => ({ n:m.n.trim(), d:m.d.trim(), i:m.i.trim(), h:+m.h, days:Math.min(60, +m.days) })) });
+  message = 'Plan de medicinas indicado por su médico. Toque este enlace para abrirlo en la app "Tomas a tiempo":\n' + APP_URL + '#' + code + '\n\nSi el enlace no abre el plan, abra ' + APP_URL + ' , toque "Familia: mi calendario" y pegue este código:\n' + code;
+  $('#codeOut').textContent = code;
+  $('#waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(message);
+  $('#out').hidden = false; $('#out').scrollIntoView({ behavior:'smooth', block:'start' });
+};
+$('#copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(message); toast('Mensaje copiado'); } catch(e) { toast('Seleccione el código y cópielo manualmente'); } };
+
+/* ---------- Familia ---------- */
+let plan = store.get('tat-plan');   // {v, note, m:[...], start:{k:iso}}
+let done = store.get('tat-done') || {};
+const doses = () => {
+  const list = [];
+  plan.m.forEach((m, k) => {
+    const s = plan.start && plan.start[k]; if (!s) return;
+    const t0 = new Date(s).getTime(); const count = Math.ceil(m.days * 24 / m.h);
+    for (let j = 0; j < count; j++) list.push({ k, j, at: new Date(t0 + j * m.h * 3600e3), m });
+  });
+  return list.sort((a, b) => a.at - b.at);
+};
+const gcalDate = d => d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
+const calLinks = () => {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Guayaquil';
+  const out = [];
+  plan.m.forEach((m, k) => {
+    const ds = doses().filter(x => x.k === k); const groups = {};
+    ds.forEach(x => (groups[hhmm(x.at)] ||= []).push(x.at));
+    Object.entries(groups).forEach(([time, arr]) => {
+      const gaps = arr.slice(1).map((d, i) => Math.round((d - arr[i]) / 864e5));
+      const regular = gaps.every(g => g === gaps[0]);
+      const make = (start, rrule, label) => {
+        const end = new Date(start.getTime() + 10 * 60e3);
+        const q = new URLSearchParams({ action:'TEMPLATE', text:'Dar ' + m.n + ' – ' + m.d, dates: gcalDate(start) + '/' + gcalDate(end), ctz: tz,
+          details: (m.i ? m.i + '. ' : '') + 'Cada ' + m.h + ' horas durante ' + m.days + ' días, según receta médica.' });
+        if (rrule) q.set('recur', 'RRULE:' + rrule);
+        out.push({ href:'https://calendar.google.com/calendar/render?' + q.toString(), label });
+      };
+      if (arr.length === 1) make(arr[0], '', m.n + ' · ' + time + ' (una vez)');
+      else if (regular) make(arr[0], 'FREQ=DAILY;INTERVAL=' + gaps[0] + ';COUNT=' + arr.length, m.n + ' · ' + time + ' (' + arr.length + ' veces)');
+      else arr.forEach(d => make(d, '', m.n + ' · ' + time + ' del ' + d.toLocaleDateString('es-EC')));
+    });
+  });
+  return out;
+};
+const renderPlan = () => {
+  if (!plan) { $('#noPlan').hidden = false; $('#plan').hidden = true; return; }
+  $('#noPlan').hidden = true; $('#plan').hidden = false;
+  plan.start ||= {};
+  $('#setStart').innerHTML = `<h2>¿A qué hora dio (o dará) la primera toma?</h2>` + plan.m.map((m, k) => `
+    <div class="med"><strong>${esc(m.n)}</strong> <span class="hint">· ${esc(m.d)} cada ${m.h} h durante ${m.days} días${m.i ? ' · ' + esc(m.i) : ''}</span>
+    <label for="s${k}">Primera toma</label><input type="datetime-local" id="s${k}" data-s="${k}" value="${esc(plan.start[k] || '')}"></div>`).join('')
+    + (plan.note ? `<p class="note">${esc(plan.note)}</p>` : '');
+  renderAgenda();
+};
+const renderAgenda = () => {
+  const ds = doses(); const now = Date.now();
+  if (!ds.length) { $('#nextBox').innerHTML = ''; $('#calLinks').innerHTML = ''; $('#agenda').innerHTML = '<div class="empty">Indique la hora de la primera toma para ver la agenda.</div>'; return; }
+  const nx = ds.find(x => !done[x.k + '-' + x.j] && x.at.getTime() > now - 30 * 60e3);
+  $('#nextBox').innerHTML = nx ? `<div class="next"><div class="t">${hhmm(nx.at)}</div><div><div class="hint">Próxima toma · ${esc(dayName(nx.at))}</div><div class="what">${esc(nx.m.n)}</div><div>${esc(nx.m.d)}${nx.m.i ? ' · ' + esc(nx.m.i) : ''}</div></div></div>`
+    : `<div class="next"><div class="what">Tratamiento completado</div></div>`;
+  $('#calLinks').innerHTML = '<div class="links">' + calLinks().map(l => `<a class="btn ghost" href="${esc(l.href)}" target="_blank" rel="noopener">Añadir: ${esc(l.label)}</a>`).join('') + '</div>';
+  const byDay = {};
+  ds.forEach(x => (byDay[x.at.toDateString()] ||= []).push(x));
+  $('#agenda').innerHTML = Object.values(byDay).map(list => `<div class="day"><h3>${esc(dayName(list[0].at))}</h3>` + list.map(x => {
+    const id = x.k + '-' + x.j; const isDone = !!done[id];
+    return `<div class="dose${isDone ? ' done' : ''}"><div class="h">${hhmm(x.at)}</div><div class="w"><b>${esc(x.m.n)}</b><span>${esc(x.m.d)}${x.m.i ? ' · ' + esc(x.m.i) : ''}</span></div><input type="checkbox" data-done="${id}" ${isDone ? 'checked' : ''} aria-label="Marcar toma de las ${hhmm(x.at)} como dada"></div>`;
+  }).join('') + '</div>').join('');
+};
+$('#setStart').addEventListener('change', e => { const k = e.target.dataset.s; if (k === undefined) return; plan.start[k] = e.target.value; store.set('tat-plan', plan); renderAgenda(); });
+$('#agenda').addEventListener('change', e => { const id = e.target.dataset.done; if (!id) return; if (e.target.checked) done[id] = 1; else delete done[id]; store.set('tat-done', done); renderAgenda(); });
+const loadCode = str => {
+  try { const p = dec(str); if (!p.m || !p.m.length) throw 0; plan = { v:p.v, note:p.note || '', m:p.m, start:{} }; done = {}; store.set('tat-plan', plan); store.set('tat-done', done); show('fam'); renderPlan(); toast('Plan cargado'); return true; }
+  catch(e) { toast('El código no es válido. Cópielo completo, desde TAT1-'); return false; }
+};
+$('#loadBtn').onclick = () => loadCode($('#codeIn').value);
+const fromHash = () => {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h.startsWith('TAT1-')) return;
+  const sameAsSaved = plan && enc({ v:plan.v, note:plan.note, m:plan.m }) === h;
+  if (!sameAsSaved && (!plan || confirm('¿Reemplazar el plan guardado por el nuevo plan recibido?'))) loadCode(h);
+  history.replaceState(null, '', location.pathname);   // quitar el código de la barra de direcciones
+};
+window.addEventListener('hashchange', fromHash);
+$('#demoBtn').onclick = () => {
+  const s = new Date(); s.setMinutes(0, 0, 0);
+  plan = { v:1, note:'Ejemplo ilustrativo, no es una receta real.', m:[{ n:'Medicina A (ejemplo)', d:'5 ml', i:'después de comer', h:8, days:3 }, { n:'Medicina B (ejemplo)', d:'1 sobre en agua', i:'en ayunas', h:24, days:3 }], start:{ 0: localInput(s), 1: localInput(new Date(s.getTime() + 3600e3)) } };
+  done = {}; renderPlan();
+};
+$('#clearBtn').onclick = () => { plan = null; done = {}; store.del('tat-plan'); store.del('tat-done'); $('#codeIn').value = ''; renderPlan(); toast('Plan borrado de este equipo'); };
+
+/* ---------- Aviso dentro de la app ---------- */
+/* Alarma tipo despertador antiguo: campana metálica golpeada ~18 veces por segundo durante 4 s.
+   El sonido queda habilitado solo; el navegador lo desbloquea con el primer toque en cualquier parte de la página. */
+let audio = null;
+const getAudio = () => { try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch(e) {} return audio; };
+['pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, getAudio, { passive:true }));
+const beep = () => {
+  const a = getAudio(); if (!a) return;
+  const DUR = 4, RATE = 18, t0 = a.currentTime + .05;
+  const master = a.createGain(); master.gain.value = .35; master.connect(a.destination);
+  const bell = a.createGain(); bell.gain.value = 0; bell.connect(master);
+  [2093, 2637, 3520, 4186].forEach((f, i) => { const o = a.createOscillator(); o.type = i ? 'sine' : 'triangle'; o.frequency.value = f; const g = a.createGain(); g.gain.value = [1, .6, .4, .25][i]; o.connect(g); g.connect(bell); o.start(t0); o.stop(t0 + DUR + .2); });
+  for (let k = 0; k < DUR * RATE; k++) { const t = t0 + k / RATE; bell.gain.setValueAtTime(1, t); bell.gain.exponentialRampToValueAtTime(.05, t + 1 / RATE - .005); }
+  bell.gain.setValueAtTime(0, t0 + DUR);
+};
+$('#testBtn').onclick = () => beep();
+let lastAlert = '';
+const tick = () => {
+  if (!plan) { $('#alert').classList.remove('on'); return; }
+  const now = Date.now();
+  const due = doses().find(x => !done[x.k + '-' + x.j] && x.at.getTime() <= now && x.at.getTime() > now - 60 * 60e3);
+  if (due) { $('#alert').textContent = 'Es hora: ' + due.m.n + ' · ' + due.m.d + ' (' + hhmm(due.at) + '). Márquela como dada en la agenda.'; $('#alert').classList.add('on'); const id = due.k + '-' + due.j; if (lastAlert !== id) { lastAlert = id; beep(); notify(due); } }
+  else $('#alert').classList.remove('on');
+};
+setInterval(() => { tick(); if (plan) renderAgenda(); }, 30e3);
+
+/* ---------- PWA: instalación, avisos del sistema y archivo de calendario ---------- */
+let swReg = null;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
+
+const canNotify = 'Notification' in window;
+const refreshNotifBox = () => { $('#notifBox').hidden = !(canNotify && Notification.permission === 'default'); };
+$('#notifBtn').onclick = async () => {
+  try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Avisos activados' : 'Los avisos quedaron desactivados'); } catch(e) {}
+  refreshNotifBox();
+};
+const notify = x => {
+  if (!canNotify || Notification.permission !== 'granted') return;
+  const title = 'Hora de la medicina: ' + x.m.n;
+  const opts = { body: x.m.d + (x.m.i ? ' · ' + x.m.i : '') + ' (' + hhmm(x.at) + ')', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'toma-' + x.k + '-' + x.j, requireInteraction: true, vibrate: [400, 150, 400, 150, 400, 150, 400], renotify: true };
+  try { (swReg ? swReg.showNotification(title, opts) : Promise.reject()).catch(() => new Notification(title, opts)); } catch(e) {}
+};
+
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let deferredInstall = null;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const showInstall = () => {
+  if (standalone) return;
+  const b = $('#installBox'); b.hidden = false;
+  if (deferredInstall) { b.innerHTML = '<b>Instale la app en su teléfono</b> para abrirla con un toque, incluso sin internet.<div class="row"><button id="instBtn">Instalar Tomas a tiempo</button></div>'; $('#instBtn').onclick = async () => { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; b.hidden = true; }; }
+  else if (isIOS) b.innerHTML = '<b>Instale la app en su iPhone:</b> en Safari toque el botón Compartir y luego “Añadir a pantalla de inicio”. Los avisos del iPhone solo funcionan con la app instalada.';
+  else b.innerHTML = '<b>Instale la app:</b> abra el menú del navegador y elija “Instalar app” o “Añadir a pantalla de inicio”.';
+};
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstall(); });
+
+const icsDate = d => d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00';
+const icsText = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+$('#icsBtn').onclick = () => {
+  const ds = doses(); if (!ds.length) { toast('Indique primero la hora de la primera toma'); return; }
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tomas a tiempo//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  ds.forEach(x => {
+    const end = new Date(x.at.getTime() + 10 * 60e3);
+    const sum = icsText('Dar ' + x.m.n + ' – ' + x.m.d);
+    lines.push('BEGIN:VEVENT', 'UID:tat-' + x.at.getTime() + '-' + x.k + '-' + x.j + '@tomas-a-tiempo', 'DTSTAMP:' + stamp,
+      'DTSTART:' + icsDate(x.at), 'DTEND:' + icsDate(end), 'SUMMARY:' + sum,
+      'DESCRIPTION:' + icsText((x.m.i ? x.m.i + '. ' : '') + 'Cada ' + x.m.h + ' horas durante ' + x.m.days + ' días, según receta médica.'),
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + sum, 'TRIGGER:PT0M', 'END:VALARM',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + sum, 'TRIGGER:-PT5M', 'END:VALARM',
+      'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tomas-de-medicinas.ics';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  toast('Abra el archivo descargado para añadir las tomas');
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (plan) renderAgenda(); } });
+
+renderMeds(); renderPlan(); fromHash(); refreshNotifBox(); if (isIOS) showInstall(); tick();
+}
+</script>
+</body>
+</html>

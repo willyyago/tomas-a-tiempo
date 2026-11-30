@@ -1,0 +1,38 @@
+TOMAS A TIEMPO — PWA (Aplicación Web Progresiva)
+================================================
+
+Contenido de la carpeta
+- index.html ............. la aplicación
+- manifest.webmanifest ... nombre, colores e íconos para instalarla en el teléfono
+- sw.js .................. service worker: permite abrirla sin internet y mostrar avisos
+- icon-*.png, apple-touch-icon.png ... íconos
+
+PUBLICARLA (gratis, sin programar) — Netlify
+1. Cree una cuenta gratuita en https://app.netlify.com/signup
+2. Entre a https://app.netlify.com/drop
+3. Descomprima este .zip y ARRASTRE LA CARPETA COMPLETA a esa página.
+4. Netlify le da una dirección https://algo.netlify.app  -> esa es su app.
+   (En "Site configuration > Change site name" puede ponerle un nombre, p. ej. tomas-a-tiempo.netlify.app)
+5. Para actualizarla más adelante: en su sitio, pestaña "Deploys", arrastre otra vez la carpeta.
+   Si cambia index.html, cambie también en sw.js la línea  const CACHE = 'tomas-v1';  por 'tomas-v2', 'tomas-v3', etc.,
+   para que los teléfonos descarguen la versión nueva.
+
+INSTALARLA EN EL TELÉFONO
+- Android (Chrome): abra la dirección -> botón "Instalar Tomas a tiempo" o menú ⋮ > "Instalar app".
+- iPhone (Safari): abra la dirección -> botón Compartir -> "Añadir a pantalla de inicio".
+  En iPhone los avisos solo funcionan con la app instalada así (iOS 16.4 o posterior).
+
+USO
+- Médico: pestaña "Médico: crear plan" -> "Generar código" -> "Enviar por WhatsApp".
+  El mensaje lleva un enlace que abre el plan directamente en el teléfono de la familia.
+- Familia: abre el enlace, indica la hora de la primera toma, toca "Permitir avisos"
+  y "Añadir todas las tomas a mi calendario (.ics)" como respaldo.
+
+LÍMITES QUE DEBE CONOCER
+- Con la app abierta: suena la alarma de despertador (4 s) y aparece el aviso.
+- Con la app en segundo plano: el aviso del sistema solo sale mientras el teléfono no la haya detenido.
+- Con la app cerrada o el teléfono bloqueado: la PWA por sí sola NO puede sonar; avisan los eventos
+  del calendario (.ics), que respetan el modo silencio y "No molestar" del teléfono.
+- Teléfono apagado o sin batería: ninguna app puede avisar.
+- La app no guarda nombres ni datos del paciente; el plan queda solo en el navegador del teléfono.
+- No reemplaza la receta ni la consulta médica. Emergencias: 911 (ECU 911).
