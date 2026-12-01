@@ -77,7 +77,7 @@ textarea{min-height:88px;resize:vertical}
   <h1>Tomas a tiempo</h1>
   <p class="lead">El médico arma el plan de medicinas; la familia recibe un código y ve cada toma en su calendario. Sin nombres, sin cuentas, sin datos personales.</p>
 
-  <div class="tabs" role="tablist">
+  <div class="tabs" role="tablist" id="tabs" hidden>
     <button class="tab" role="tab" id="t-fam" aria-selected="true">Familia: mi calendario</button>
     <button class="tab" role="tab" id="t-doc" aria-selected="false">Médico: crear plan</button>
   </div>
@@ -408,6 +408,14 @@ $('#icsBtn').onclick = () => {
   toast('Abra el archivo descargado para añadir las tomas');
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (plan) renderAgenda(); } });
+
+/* ---------- Modo médico ----------
+   Las familias (enlace de WhatsApp o app instalada) nunca ven la pestaña Médico.
+   Aparece solo si se entra con el enlace para médicos (?medico) o si este equipo ya tiene una licencia guardada. */
+const doctorLink = /[?&]medico\b/.test(location.search) || location.hash === '#medico';
+const doctorMode = doctorLink || !!store.get('tat-lic');
+$('#tabs').hidden = !doctorMode;
+if (doctorLink && !/^#TAT1-/.test(location.hash)) show('doc');
 
 renderMeds(); renderPlan(); fromHash(); refreshNotifBox(); refreshLicense(); if (isIOS) showInstall(); tick();
 }

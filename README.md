@@ -3,6 +3,7 @@
 PWA de recordatorio de medicinas según la receta del médico, sin datos personales.
 
 **App publicada:** https://willyyago.github.io/tomas-a-tiempo/
+**Enlace para médicos:** https://willyyago.github.io/tomas-a-tiempo/?medico (las familias no ven la sección de médicos)
 
 - **Médico:** activa su cuenta con un código de licencia personal (firmado y con fecha de vencimiento) y crea el plan (medicina, dosis, cada cuántas horas, días, indicaciones) y lo envía a la familia por WhatsApp.
 - **Familia:** abre el enlace, indica la hora de la primera toma y recibe la agenda, la alarma y los eventos de calendario.
